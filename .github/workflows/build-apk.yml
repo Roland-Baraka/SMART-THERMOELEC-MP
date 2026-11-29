@@ -1,0 +1,44 @@
+name: Construire APK SMART-THERMOÉLEC MP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Décompresser le projet
+        run: |
+          mkdir extracted
+          unzip -o *.zip -d extracted
+          ANDROID_DIR=$(find extracted -type d -name android_app | head -n 1)
+          echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
+          test -n "$ANDROID_DIR"
+
+      - name: Installer Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Construire l'APK
+        run: gradle -p "$ANDROID_DIR" assembleDebug
+
+      - name: Télécharger l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMART-THERMOELEC-MP-APK-debug
+          path: extracted/**/android_app/app/build/outputs/apk/debug/*.apk
